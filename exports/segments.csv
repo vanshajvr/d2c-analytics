@@ -1,0 +1,5 @@
+segment,buyers,share_of_buyers_rate,spend,share_of_spend_rate,median_spend
+"One-time, low spend",101146,0.5752,23122952,0.1485,162
+"One-time, high spend",7573,0.0431,12177110,0.0782,1415
+"Repeat, low spend",39530,0.2248,16392005,0.1053,375
+"Repeat, high spend",27596,0.1569,104023104,0.668,2173

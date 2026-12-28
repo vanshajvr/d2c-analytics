@@ -1,0 +1,62 @@
+day,in_cart_funnel,period,view_sessions,cart_sessions,purchase_sessions,view_to_cart_rate,view_to_purchase_rate,full_funnel_rate
+2019-10-01,false,Before cart tracking change,268628,10147,16170,0.0378,0.0602,
+2019-10-02,false,Before cart tracking change,260199,10552,16399,0.0406,0.063,
+2019-10-03,false,Before cart tracking change,239851,11494,16130,0.0479,0.0673,
+2019-10-04,false,Before cart tracking change,299314,26631,22921,0.089,0.0766,
+2019-10-05,false,Before cart tracking change,275578,21120,19632,0.0766,0.0712,
+2019-10-06,false,Before cart tracking change,271605,19020,18816,0.07,0.0693,
+2019-10-07,false,Before cart tracking change,261852,10971,18026,0.0419,0.0688,
+2019-10-08,false,Before cart tracking change,306763,11407,19567,0.0372,0.0638,
+2019-10-09,false,Before cart tracking change,299657,11242,19289,0.0375,0.0644,
+2019-10-10,false,Before cart tracking change,293547,11600,18634,0.0395,0.0635,
+2019-10-11,false,Before cart tracking change,331756,12861,22162,0.0388,0.0668,
+2019-10-12,false,Before cart tracking change,302849,12347,21595,0.0408,0.0713,
+2019-10-13,false,Before cart tracking change,331948,14905,25182,0.0449,0.0759,
+2019-10-14,false,Before cart tracking change,306121,28134,24125,0.0919,0.0788,
+2019-10-15,false,Before cart tracking change,333150,31050,22378,0.0932,0.0672,
+2019-10-16,false,Before cart tracking change,327426,28563,26477,0.0872,0.0809,
+2019-10-17,false,Before cart tracking change,301722,25428,24029,0.0843,0.0796,
+2019-10-18,false,Before cart tracking change,333871,24610,21659,0.0737,0.0649,
+2019-10-19,false,Before cart tracking change,320240,24519,20875,0.0766,0.0652,
+2019-10-20,false,Before cart tracking change,338701,24877,21248,0.0734,0.0627,
+2019-10-21,false,Before cart tracking change,319918,22792,21366,0.0712,0.0668,
+2019-10-22,false,Before cart tracking change,315250,23000,21259,0.073,0.0674,
+2019-10-23,false,Before cart tracking change,309009,23065,20955,0.0746,0.0678,
+2019-10-24,false,Before cart tracking change,292109,22064,20271,0.0755,0.0694,
+2019-10-25,false,Before cart tracking change,316691,23088,20282,0.0729,0.064,
+2019-10-26,false,Before cart tracking change,288065,22023,19184,0.0765,0.0666,
+2019-10-27,false,Before cart tracking change,288486,21328,19831,0.0739,0.0687,
+2019-10-28,false,Before cart tracking change,279544,11050,17888,0.0395,0.064,
+2019-10-29,false,Before cart tracking change,275277,10713,17325,0.0389,0.0629,
+2019-10-30,false,Before cart tracking change,273525,10675,17677,0.039,0.0646,
+2019-10-31,false,Before cart tracking change,280002,10664,17281,0.0381,0.0617,
+2019-11-01,false,Before cart tracking change,319492,12107,19186,0.0379,0.0601,
+2019-11-02,false,Before cart tracking change,337366,12043,18801,0.0357,0.0557,
+2019-11-03,false,Before cart tracking change,342007,12480,19148,0.0365,0.056,
+2019-11-04,false,Before cart tracking change,395246,14318,23298,0.0362,0.0589,
+2019-11-05,false,Before cart tracking change,374908,12786,21362,0.0341,0.057,
+2019-11-06,false,Before cart tracking change,365818,12970,21530,0.0355,0.0589,
+2019-11-07,false,Before cart tracking change,394684,12881,21379,0.0326,0.0542,
+2019-11-08,true,Reliable cart tracking,442879,46925,22056,0.106,0.0498,0.0494
+2019-11-09,true,Reliable cart tracking,408851,43139,19568,0.1055,0.0479,0.0475
+2019-11-10,true,Reliable cart tracking,415982,43783,19740,0.1053,0.0475,0.0471
+2019-11-11,true,Reliable cart tracking,461555,46395,21249,0.1005,0.046,0.0457
+2019-11-12,true,Reliable cart tracking,452098,43459,19298,0.0961,0.0427,0.0423
+2019-11-13,true,Reliable cart tracking,457500,43944,19101,0.0961,0.0418,0.0414
+2019-11-14,false,"Sale spike, incomplete purchases",559977,89734,18656,0.1602,0.0333,
+2019-11-15,false,"Sale spike, incomplete purchases",763536,255279,1,0.3343,0.0,
+2019-11-16,false,"Sale spike, incomplete purchases",989105,226550,55123,0.229,0.0557,
+2019-11-17,false,"Sale spike, incomplete purchases",970969,229974,148238,0.2368,0.1527,
+2019-11-18,true,Reliable cart tracking,501493,50737,23974,0.1012,0.0478,0.0474
+2019-11-19,true,Reliable cart tracking,440629,43754,21027,0.0993,0.0477,0.0473
+2019-11-20,true,Reliable cart tracking,440709,43212,21116,0.0981,0.0479,0.0474
+2019-11-21,true,Reliable cart tracking,433704,44126,21364,0.1017,0.0493,0.0488
+2019-11-22,true,Reliable cart tracking,378856,41620,20405,0.1099,0.0539,0.0533
+2019-11-23,true,Reliable cart tracking,370313,38336,18655,0.1035,0.0504,0.0499
+2019-11-24,true,Reliable cart tracking,355484,39531,19549,0.1112,0.055,0.0546
+2019-11-25,true,Reliable cart tracking,393327,42443,20968,0.1079,0.0533,0.0528
+2019-11-26,true,Reliable cart tracking,384074,43366,20384,0.1129,0.0531,0.0525
+2019-11-27,true,Reliable cart tracking,384236,43095,20591,0.1122,0.0536,0.053
+2019-11-28,true,Reliable cart tracking,389588,43347,20499,0.1113,0.0526,0.0521
+2019-11-29,true,Reliable cart tracking,448550,55901,27290,0.1246,0.0608,0.059
+2019-11-30,true,Reliable cart tracking,390013,49112,23783,0.1259,0.061,0.0604

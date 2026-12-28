@@ -11,11 +11,16 @@ import duckdb
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def main(sql_file, folder):
+def connect(folder):
     con = duckdb.connect()
     con.execute("SET memory_limit = '10GB'")
     con.execute(f"SET temp_directory = '{ROOT / 'data' / 'tmp'}'")
     con.execute(f"CREATE VIEW events AS SELECT * FROM '{ROOT / 'data' / folder}/*.parquet'")
+    return con
+
+
+def main(sql_file, folder):
+    con = connect(folder)
     print(f"{sql_file} on {folder} data")
     for statement in duckdb.extract_statements(Path(sql_file).read_text()):
         result = con.sql(statement.query)

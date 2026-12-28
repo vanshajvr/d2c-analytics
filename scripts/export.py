@@ -1,0 +1,118 @@
+"""Save the summary tables behind the Tableau dashboard as small CSVs.
+
+Usage: python scripts/export.py            all users, saved to exports/
+       python scripts/export.py --sample   quick test, saved to data/exports_sample/
+
+Each group reuses the tables built in its SQL file, so definitions live in one place.
+Files hold totals only, never user IDs. Every *_rate column is a fraction (0.05 = 5%).
+"""
+import sys
+from pathlib import Path
+
+import duckdb
+
+from run import ROOT, connect
+
+RELIABLE = """(day BETWEEN DATE '2019-11-08' AND DATE '2019-11-13'
+            OR day BETWEEN DATE '2019-11-18' AND DATE '2019-11-30')"""
+
+# One row per group, from a table with one row per session and group
+FUNNEL_COLUMNS = """
+    count(*) FILTER (viewed) AS view_sessions,
+    count(*) FILTER (viewed AND carted) AS cart_sessions,
+    count(*) FILTER (viewed AND carted AND purchased) AS purchase_sessions,
+    round(cart_sessions / view_sessions, 4) AS view_to_cart_rate,
+    round(purchase_sessions / cart_sessions, 4) AS cart_to_purchase_rate,
+    round(purchase_sessions / view_sessions, 4) AS view_to_purchase_rate"""
+
+FLAGS = """bool_or(event_type = 'view') AS viewed, bool_or(event_type = 'cart') AS carted,
+           bool_or(event_type = 'purchase') AS purchased"""
+
+EXPORTS = {
+    # Page 1: funnel
+    "02_funnel.sql": {
+        # 8-13 and 18-30 Nov
+        "funnel_steps": f"""
+            WITH steps AS (
+                SELECT {FUNNEL_COLUMNS} FROM (SELECT *, started_at::DATE AS day FROM sessions) WHERE {RELIABLE}
+            )
+            SELECT step_order, step, sessions, round(sessions / view_sessions, 4) AS of_views_rate,
+                   round(sessions / previous, 4) AS of_previous_step_rate
+            FROM steps, LATERAL (VALUES (1, 'View', view_sessions, view_sessions),
+                                        (2, 'Cart', cart_sessions, view_sessions),
+                                        (3, 'Purchase', purchase_sessions, cart_sessions))
+                                 AS t(step_order, step, sessions, previous)
+            ORDER BY step_order""",
+        # Every day. view_to_purchase_rate ignores carts, so it is comparable throughout.
+        # full_funnel_rate also needs a cart, so it is blank on days without reliable cart tracking.
+        "funnel_daily": f"""
+            SELECT started_at::DATE AS day, {RELIABLE} AS in_cart_funnel,
+                   CASE WHEN day < DATE '2019-11-08' THEN 'Before cart tracking change'
+                        WHEN day BETWEEN DATE '2019-11-14' AND DATE '2019-11-17' THEN 'Sale spike, incomplete purchases'
+                        ELSE 'Reliable cart tracking' END AS period,
+                   count(*) FILTER (viewed) AS view_sessions,
+                   count(*) FILTER (viewed AND carted) AS cart_sessions,
+                   count(*) FILTER (viewed AND purchased) AS purchase_sessions,
+                   round(cart_sessions / view_sessions, 4) AS view_to_cart_rate,
+                   round(purchase_sessions / view_sessions, 4) AS view_to_purchase_rate,
+                   CASE WHEN in_cart_funnel THEN
+                       round(count(*) FILTER (viewed AND carted AND purchased) / view_sessions, 4) END AS full_funnel_rate
+            FROM sessions GROUP BY day ORDER BY day""",
+    },
+    # Groups overlap: a session counts once in each category or price band it viewed
+    "03_funnel_splits.sql": {
+        "funnel_by_category": f"""
+            SELECT category, {FUNNEL_COLUMNS}
+            FROM (SELECT user_session, category, {FLAGS} FROM grouped GROUP BY ALL)
+            GROUP BY category ORDER BY view_to_purchase_rate DESC""",
+        "funnel_by_category_price": f"""
+            SELECT category, band[1]::INT AS price_band_order, band[4:] AS price_band, {FUNNEL_COLUMNS}
+            FROM (SELECT user_session, category, price_band AS band, {FLAGS}
+                  FROM grouped WHERE price_band IS NOT NULL GROUP BY ALL)
+            GROUP BY category, band ORDER BY category, price_band_order""",
+    },
+    # Page 2: retention and segments
+    "04_retention.sql": {
+        "retention_cohorts": """
+            SELECT DATE '2019-10-01' + (7 * cohort)::INT AS first_seen_week, week AS weeks_later,
+                   cohort_users, users AS returning_users, round(users / cohort_users, 4) AS retention_rate,
+                   includes_spike
+            FROM retention WHERE week > 0 ORDER BY first_seen_week, weeks_later""",
+    },
+    "05_repeat_segments.sql": {
+        "segments": """
+            SELECT CASE WHEN is_repeat THEN 'Repeat' ELSE 'One-time' END || ', ' ||
+                   CASE WHEN is_high_spend THEN 'high spend' ELSE 'low spend' END AS segment,
+                   count(*) AS buyers, round(count(*) / sum(count(*)) OVER (), 4) AS share_of_buyers_rate,
+                   round(sum(spend), 0)::BIGINT AS spend,
+                   round(sum(spend) / sum(sum(spend)) OVER (), 4) AS share_of_spend_rate,
+                   round(median(spend), 0)::INT AS median_spend
+            FROM buyers GROUP BY is_repeat, is_high_spend ORDER BY is_repeat, is_high_spend""",
+        "repeat_by_first_day_spend": """
+            SELECT first_spend_fifth, round(min(first_day_spend), 0)::INT AS spend_from,
+                   count(*) AS buyers, count(*) FILTER (is_repeat) AS repeat_buyers,
+                   round(repeat_buyers / count(*), 4) AS repeat_rate
+            FROM buyers GROUP BY first_spend_fifth ORDER BY first_spend_fifth""",
+    },
+}
+
+
+def main(folder, out):
+    out.mkdir(parents=True, exist_ok=True)
+    for sql_file, queries in EXPORTS.items():
+        con = connect(folder)
+        for statement in duckdb.extract_statements((ROOT / "sql" / sql_file).read_text()):
+            if statement.type == duckdb.StatementType.CREATE:
+                con.execute(statement.query)
+        for name, query in queries.items():
+            rows = con.sql(query)
+            rows.write_csv(str(out / f"{name}.csv"), header=True)
+            print(f"{name}.csv: {len(rows)} rows")
+        con.close()
+
+
+if __name__ == "__main__":
+    if "--sample" in sys.argv:
+        main("sample", ROOT / "data" / "exports_sample")
+    else:
+        main("full", ROOT / "exports")
