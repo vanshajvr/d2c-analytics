@@ -1,0 +1,8 @@
+# Raw and working data: too large for git
+data/
+
+.venv/
+.ipynb_checkpoints/
+__pycache__/
+.DS_Store
+.vscode/
