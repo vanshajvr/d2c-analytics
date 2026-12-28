@@ -19,7 +19,7 @@ def main(sql_file, folder):
     print(f"{sql_file} on {folder} data")
     for statement in duckdb.extract_statements(Path(sql_file).read_text()):
         result = con.sql(statement.query)
-        if result is not None:
+        if statement.type == duckdb.StatementType.SELECT:
             result.show(max_rows=100, max_width=200)
 
 
