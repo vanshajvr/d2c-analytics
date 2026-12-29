@@ -115,6 +115,44 @@ EXPORTS = [
                    round(sum(spend) FILTER (is_repeat) / sum(spend), 6) AS repeat_buyer_spend_rate
             FROM buyers""",
     }),
+    # Module 2: one city and category from FreshRetailNet-50K, 28 Mar to 25 Jun 2024. Sales are scaled, so only relative.
+    (["06_demand.sql"], {
+        "demand_hourly": """
+            SELECT hour, round(avg(is_out::INT), 6) AS out_of_stock_rate,
+                   round(avg(sales) FILTER (NOT is_out), 6) AS in_stock_sales
+            FROM hours GROUP BY hour ORDER BY hour""",
+        # sales_index: 100 = the average day
+        "demand_daily": """
+            SELECT day, round(100 * sum(sales) / avg(sum(sales)) OVER (), 2) AS sales_index,
+                   round(sum(hours_out) / (16 * count(*)), 6) AS out_of_stock_rate,
+                   round(1 - avg(discount), 6) AS average_discount_rate
+            FROM days GROUP BY day ORDER BY day""",
+        # sales_vs_normal: 1 = the same store-product pairs' average at 5% off or less, fully stocked days only
+        "demand_by_discount": """
+            SELECT band_order, discount_band, count(*) FILTER (fully_stocked) AS fully_stocked_days,
+                   round(sum(sales) FILTER (fully_stocked) / sum(normal_sales) FILTER (fully_stocked), 6) AS sales_vs_normal,
+                   round(avg(on_promotion::INT) FILTER (fully_stocked), 6) AS on_promotion_rate
+            FROM discount_days GROUP BY band_order, discount_band ORDER BY band_order""",
+    }),
+    (["06_demand.sql", "07_lost_sales.sql"], {
+        # Average per store-product pair and day, in scaled units
+        "lost_sales_hourly": """
+            SELECT hour, round(avg(sales), 6) AS recorded_sales, round(avg(demand), 6) AS estimated_demand,
+                   round(1 - sum(sales) / sum(demand), 6) AS lost_rate
+            FROM filled_hours GROUP BY hour ORDER BY hour""",
+        "lost_sales_tiles": """
+            SELECT round(1 - sum(sales) / sum(demand), 6) AS lost_demand_rate,
+                   round(1 - sum(sales) / sum(demand_at_normal), 6) AS lost_demand_rate_normal_method,
+                   round(sum(demand - sales) FILTER (hour >= 16) / sum(demand - sales), 6) AS lost_after_16_rate
+            FROM filled_hours""",
+        # Final half of the test days only. day_error_rate: average miss on a day's total
+        "lost_sales_methods": """
+            SELECT test, method_order, method, round(sum(abs(seen + guess - true_sales)) / sum(true_sales), 6) AS day_error_rate,
+                   round(sum(guess) / sum(hidden_true) - 1, 6) AS lost_sales_bias_rate
+            FROM test_days, LATERAL (VALUES (1, 'Ignore it', 0), (2, 'Normal day', hidden_normal),
+                (3, 'Adjusted normal day', hidden_normal * pace(seen, seen_normal, 2))) AS m(method_order, method, guess)
+            WHERE NOT is_tuning GROUP BY test, method_order, method ORDER BY test, method_order""",
+    }),
 ]
 
 

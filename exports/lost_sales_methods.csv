@@ -1,0 +1,7 @@
+test,method_order,method,day_error_rate,lost_sales_bias_rate
+random,1,Ignore it,0.372841,-1.0
+random,2,Normal day,0.16264,-0.000117
+random,3,Adjusted normal day,0.160851,-0.000277
+runs out,1,Ignore it,0.409412,-1.0
+runs out,2,Normal day,0.160847,-0.07214
+runs out,3,Adjusted normal day,0.161399,0.002233

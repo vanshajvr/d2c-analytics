@@ -1,0 +1,6 @@
+band_order,discount_band,fully_stocked_days,sales_vs_normal,on_promotion_rate
+1,0-5% off,170053,1.0,0.015536
+2,5-10% off,26625,1.036609,0.68477
+3,10-20% off,28774,1.246184,0.984152
+4,20-30% off,25218,1.422157,0.998533
+5,over 30% off,14826,1.697633,0.999528
