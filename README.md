@@ -1,19 +1,29 @@
-# Where an online store loses its shoppers
+# Where online stores lose sales: shoppers, stockouts and forecasts
 
-An analysis of 110 million events from a large multi-category online store in October and November 2019. It asks where shoppers drop out, which products convert, and which customers are worth keeping.
+Two questions, two public datasets:
 
-**Tools:** SQL (DuckDB), Python, Tableau. Every figure below covers all users, not a sample.
+1. **Shoppers:** where do they drop out, and which ones come back? 110 million events from a large multi-category online store, October and November 2019.
+2. **Stockouts:** how much demand do empty shelves hide, and what does that do to a forecast? 90 days of hourly sales for 6,427 store-product pairs at a fresh grocery retailer, March to June 2024.
 
-**Dashboard:** [Where shoppers drop out](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Funnel) and [who comes back and buys again](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Retention), on Tableau Public.
+**Tools:** SQL (DuckDB), Python (scikit-learn, LightGBM), Tableau.
+
+**Live dashboard on Tableau Public:** [Funnel](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Funnel) · [Retention](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Retention) · [Demand](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Demand)
 
 ## Findings
 
-| | Finding | What I would test |
+| | Finding | What I would do or test |
 |---|---|---|
 | 1 | 89% of sessions with a product view never add anything to the cart | Product page changes in busy categories that convert poorly |
 | 2 | Electronics converts about four times as well as furniture; price alone explains little | Conversion targets set by category |
 | 3 | 23% of abandoned-cart sessions are followed by a purchase within 7 days | Cart reminders after 24 hours, against a control group |
 | 4 | 16% of buyers bring in 67% of spend | A second-purchase offer in the first week |
+| 5 | About 17% of demand is lost to stockouts, nearly half of it from 4pm | Restock before the evening, starting with products that often run out |
+| 6 | Forecasts trained on recorded sales come out 20–22% too low; correcting for stockouts cuts that to 7–8% | Correct sales for stockouts before forecasting |
+| 7 | Sales are higher on discount days, but nearly all deep discounts were also promoted | A store test that separates the two |
+
+## Shoppers
+
+[![Funnel page of the dashboard](images/funnel.png)](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Funnel)
 
 ### 1. Most sessions are lost before the cart
 
@@ -30,8 +40,6 @@ The biggest drop-off is not automatically the biggest opportunity. Raising eithe
 **Test:** product page changes, such as clearer delivery details or reviews, starting with computers and furniture. Both get plenty of views but convert at under 3%.
 
 ### 2. Category matters more than price
-
-![Conversion by category](charts/category_conversion.png)
 
 Across the whole store, conversion barely changes with price: between 3.6% and 4.2% in all four price bands. That average hides a pattern. In every category except electronics, the most expensive band converts worst. In appliances it falls from 4.8% for products under 50 to 2.0% for those at 350 and over.
 
@@ -54,7 +62,7 @@ Most of those who buy do it quickly:
 
 ### 4. A small group of repeat buyers brings in most of the spend
 
-![Buyers and spend by segment](charts/segments.png)
+[![Retention page of the dashboard](images/retention.png)](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Retention)
 
 Of 175,845 buyers, 38% bought again on a different day within 30 days. Half of them did so within 6 days. Buyers whose first day of spending was in the top fifth came back more often (49%) than those in the bottom fifth (34%).
 
@@ -62,19 +70,69 @@ Of 175,845 buyers, 38% bought again on a different day within 30 days. Half of t
 
 ### Supporting result: weekly retention
 
-![Weekly retention](charts/retention.png)
-
 Among users first seen in the weeks of 15 and 22 October, 19% came back the following week. The earliest groups look better mainly because regular visitors are likely to appear in the first days of any dataset.
 
-## The data problem that shaped the analysis
-
-![Share of sessions with a cart event](charts/cart_tracking.png)
+### The data problem that shaped this part
 
 Cart events cannot be compared across the two months. On every day before 8 November, between 41% and 69% of purchase sessions have no cart event. From 8 November that falls to about 1%, outside the sale spike. Purchases barely changed on the day, so this looks like a change in tracking, not in how people shop. The dataset does not document it, so that is my interpretation.
 
 14–17 November is also unusual. Traffic roughly tripled on 15–17 November, yet no purchases are recorded on the 15th and far more than usual on the 17th.
 
 A funnel over both months would have shown a surge in cart use that probably never happened. I therefore use only 8–13 and 18–30 November for anything involving carts.
+
+## Demand and stockouts
+
+[![Demand page of the dashboard](images/demand.png)](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Demand)
+
+This part covers one product category in one city: 45 products in 289 stores, from 6:00 to 22:00. The data flags the hours when a product was out of stock. It has no stock quantities, prices or costs, and its sales figures are scaled, so results are given as percentages.
+
+### 5. Empty shelves hide about 17% of demand
+
+At 6:00, 5% of products are out of stock. By 21:00 it is 39%. Recorded sales only show what sold before the shelf emptied, so I estimated the rest. For each out-of-stock hour, I used what that product normally sells in that store at that hour, adjusted for how the day was going before it ran out.
+
+To test the method, I took days with no stockout, hid the hours after a made-up one, and compared each estimate with the real sales:
+
+| Method | Average miss per day | Error in total lost sales |
+|---|---|---|
+| Ignore stockouts | 41% | 100% too low |
+| Normal day | 16% | 7% too low |
+| **Adjusted normal day** | **16%** | **less than 1% too high** |
+
+By this estimate, 17% of demand was lost, and 47% of that loss came from 4pm onwards.
+
+### 6. Forecasts that ignore stockouts come out too low
+
+I forecast demand for each product, store and day, up to 7 days ahead. Settings were chosen on three earlier weeks. The final week, 26 June to 2 July, was scored once.
+
+| Model | Trained on | Average miss | Overall |
+|---|---|---|---|
+| Average of the last four same weekdays | Corrected demand | 29.1% | 13% too low |
+| Linear regression | Corrected demand | 27.3% | 8% too low |
+| LightGBM | Corrected demand | 26.8% | 7% too low |
+| Linear regression | Recorded sales | 31.1% | 22% too low |
+| LightGBM | Recorded sales | 30.9% | 20% too low |
+
+Correcting the data mattered more than the choice of model. This does not rest only on my lost-sales estimate: on days with no stockout, where true demand is known, the models trained on recorded sales were still 12–14% too low, and the other two trained models were within 1%.
+
+**Recommendation:** use linear regression on corrected demand. LightGBM is only half a point better and harder to explain.
+
+### 7. Discounts and promotions cannot be separated here
+
+Compared with days at 0–5% off, sales are 25% higher at 10–20% off and 70% higher at over 30% off. But at least 98% of the days with 10% off or more were also promoted, so the data cannot say whether the price or the promotion did the work.
+
+### How I'd test discounts
+
+Assign stores at random to four groups, balanced by size and usual sales:
+
+| | No promotion | Promotion |
+|---|---|---|
+| **No discount** | Control | Promotion only |
+| **20% off** | Discount only | Both |
+
+- **Measure:** profit per store per day, with units sold alongside it. A discount can raise sales and still lose money.
+- **Run it** for whole weeks, because demand rises at weekends, and set the length beforehand from the smallest gain worth acting on.
+- **Watch** stockouts, which would hide part of the effect, and sales of similar products, which a discount may simply take from.
+- **Decide** by comparing the groups: discount only against control gives the effect of price, promotion only against control gives the effect of promotion, and the last group shows whether they work better together.
 
 ## Definitions
 
@@ -83,22 +141,38 @@ A funnel over both months would have shown a surge in cart use that probably nev
 - **Retention:** users are grouped by the week they were first seen, and any later visit counts. Only weeks with complete follow-up are shown.
 - **Repeat purchase:** bought again on a different day within 30 days, for buyers whose first recorded purchase was on 1–14 October.
 - **High spend:** the top 20% of those buyers by 30-day spend.
+- **Demand:** recorded sales plus the estimated sales lost while out of stock.
+- **Average miss:** the total size of the forecast errors as a share of total demand. **Overall** is the total forecast against total demand.
 
 ## Limits
 
+**Both parts**
+
 - The data shows what happened, not why. The actions above are ideas to test, not proven gains.
+
+**Shoppers**
+
 - "First seen" does not mean new. Some users were customers before October, so repeat rates for truly new customers are probably lower.
 - Two months is too short to measure lifetime value.
 - The funnel dates fall around a November sale and include Black Friday, so 5.0% may not be the store's usual conversion rate.
 - 32% of events have no category and appear as "Unknown".
 - The files do not state a currency, so prices are in "price units".
 
+**Demand and stockouts**
+
+- Lost sales are an estimate. Products often run out because demand was unusually high, so the real loss could be larger.
+- The loss is per product. Some shoppers will have bought something else, so the stores themselves lost less than 17%.
+- A miss of about 27% per product, store and day is still large. All the models also missed a jump in demand on Sunday 30 June.
+- The forecasts assume that discounts and promotions are planned a week ahead.
+- One category in one city may not represent the rest of the business.
+
 ## Run it yourself
 
-You need Python 3.13 and about 15 GB of free disk space. I ran it on a Mac with 16 GB of memory.
+You need Python 3.13 and about 15 GB of free disk space. On a Mac, LightGBM also needs `brew install libomp`. I ran it on a Mac with 16 GB of memory.
 
 1. Download `2019-Oct.csv.zip` and `2019-Nov.csv.zip` from [Kaggle](https://www.kaggle.com/datasets/mkechinov/ecommerce-behavior-data-from-multi-category-store) and put them in `data/raw/`.
-2. Run:
+2. Download `train.parquet` and `eval.parquet` from [Hugging Face](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K/tree/main/data) and put them in `data/raw/freshretailnet/`.
+3. Run:
 
 ```bash
 python3.13 -m venv .venv
@@ -107,17 +181,23 @@ python3.13 -m venv .venv
 .venv/bin/python scripts/convert.py 2019-Nov
 .venv/bin/python scripts/run.py sql/02_funnel.sql --full
 .venv/bin/python scripts/export.py
-.venv/bin/python scripts/charts.py
+.venv/bin/python scripts/run.py sql/06_demand.sql sql/07_lost_sales.sql
+.venv/bin/python scripts/forecast.py --final
 ```
 
-Leave out `--full` to run a query on a 10% sample of users, which keeps each user's full history.
+Leave out `--full` to run a query on a 10% sample of users, which keeps each user's full history. The demand queries have no sample version.
 
 | Path | Contents |
 |---|---|
-| `sql/` | Numbered queries: data quality, funnel, splits, retention, repeat purchase |
-| `scripts/` | Conversion, query runner, exports and charts |
-| `exports/` | Summary CSVs behind the dashboard and charts |
+| `sql/` | Numbered queries: data quality, funnel, splits, retention, repeat purchase, demand, lost sales, forecast inputs |
+| `scripts/` | Conversion, query runner, exports and forecast |
+| `exports/` | Summary CSVs behind the dashboard |
+| `images/` | Screenshots of the dashboard |
 
-## Data source
+## Data sources
 
-[eCommerce behavior data from multi category store](https://www.kaggle.com/datasets/mkechinov/ecommerce-behavior-data-from-multi-category-store), published on Kaggle by Michael Kechinov and collected by [REES46](https://rees46.com/). The raw data is not included in this repo.
+**Shoppers:** [eCommerce behavior data from multi category store](https://www.kaggle.com/datasets/mkechinov/ecommerce-behavior-data-from-multi-category-store), published on Kaggle by Michael Kechinov and collected by [REES46](https://rees46.com/).
+
+**Demand:** [FreshRetailNet-50K](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K) by Dingdong-Inc, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). I used one city and one category, and calculated the summaries and estimates myself. Paper: Wang et al. (2025), [*FreshRetailNet-50K: A Stockout-Annotated Censored Demand Dataset for Latent Demand Recovery and Forecasting in Fresh Retail*](https://arxiv.org/abs/2505.16319).
+
+The raw data is not included in this repo.
