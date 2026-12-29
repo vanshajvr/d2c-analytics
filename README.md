@@ -4,7 +4,7 @@ An analysis of 110 million events from a large multi-category online store in Oc
 
 **Tools:** SQL (DuckDB), Python, Tableau. Every figure below covers all users, not a sample.
 
-**Dashboard:** Tableau Public link to follow.
+**Dashboard:** [Where shoppers drop out](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Funnel) and [who comes back and buys again](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Retention), on Tableau Public.
 
 ## Findings
 
