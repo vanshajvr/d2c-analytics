@@ -1,0 +1,11 @@
+days,model_order,model,learned_from,pair_days,average_miss_rate,overall_bias_rate
+All days,1,Baseline,Estimated demand,44989,0.291242,-0.131223
+All days,2,Linear regression,Estimated demand,44989,0.273307,-0.076558
+All days,3,LightGBM,Estimated demand,44989,0.267569,-0.073935
+All days,4,Linear regression,Recorded sales,44989,0.310993,-0.218099
+All days,5,LightGBM,Recorded sales,44989,0.309291,-0.201956
+No stockout,1,Baseline,Estimated demand,21656,0.291513,-0.049879
+No stockout,2,Linear regression,Estimated demand,21656,0.276576,0.007953
+No stockout,3,LightGBM,Estimated demand,21656,0.272975,0.00963
+No stockout,4,Linear regression,Recorded sales,21656,0.290821,-0.137576
+No stockout,5,LightGBM,Recorded sales,21656,0.293158,-0.115988

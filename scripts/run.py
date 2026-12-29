@@ -21,6 +21,7 @@ def connect(folder):
     con.execute(f"CREATE VIEW events AS SELECT * FROM '{ROOT / 'data' / folder}/*.parquet'")
     if DEMAND.exists():
         con.execute(f"CREATE VIEW demand AS SELECT * FROM '{DEMAND}'")
+        con.execute(f"CREATE VIEW demand_final_week AS SELECT * FROM '{DEMAND.with_name('eval.parquet')}'")
     return con
 
 
