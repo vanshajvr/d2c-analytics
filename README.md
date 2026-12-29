@@ -12,7 +12,7 @@ An analysis of 110 million events from a large multi-category online store in Oc
 |---|---|---|
 | 1 | 89% of sessions with a product view never add anything to the cart | Product page changes in busy categories that convert poorly |
 | 2 | Electronics converts about four times as well as furniture; price alone explains little | Conversion targets set by category |
-| 3 | 23% of abandoned-cart sessions are followed by a purchase within 7 days | Cart reminders, against a control group |
+| 3 | 23% of abandoned-cart sessions are followed by a purchase within 7 days | Cart reminders after 24 hours, against a control group |
 | 4 | 16% of buyers bring in 67% of spend | A second-purchase offer in the first week |
 
 ### 1. Most sessions are lost before the cart
@@ -24,6 +24,8 @@ An analysis of 110 million events from a large multi-category online store in Oc
 | Purchase | 396,284 | 5.0% | 46.8% |
 
 About 7.1 million sessions leave before the cart, against 450,000 between cart and purchase. Daily conversion ranged from 4.1% to 6.0%.
+
+The biggest drop-off is not automatically the biggest opportunity. Raising either step by 10% would add the same number of purchases, as long as the other step held steady. Which one is easier to move is a question for a test.
 
 **Test:** product page changes, such as clearer delivery details or reviews, starting with computers and furniture. Both get plenty of views but convert at under 3%.
 
@@ -39,7 +41,16 @@ Across the whole store, conversion barely changes with price: between 3.6% and 4
 
 I followed 116,753 sessions from 18–22 November that had a cart but no purchase. Within 7 days, 23% were followed by the same user buying something, and 11% by the same user buying a product from that cart.
 
-**Test:** cart reminders in the first week, sent to a random half of these users. Without a control group, the 23% who return anyway would look like a success.
+Most of those who buy do it quickly:
+
+| Time after the session | Sessions followed by a purchase | Share of all 7-day buyers |
+|---|---|---|
+| 1 hour | 7.3% | 32% |
+| 24 hours | 14.5% | 64% |
+| 3 days | 18.8% | 83% |
+| 7 days | 22.8% | 100% |
+
+**Test:** wait 24 hours, then send a reminder to a random half of the users who still have not bought. An instant reminder would take credit for many sales that were about to happen anyway, and the control group shows how many of the later ones would have happened too.
 
 ### 4. A small group of repeat buyers brings in most of the spend
 

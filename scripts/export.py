@@ -28,9 +28,10 @@ FUNNEL_COLUMNS = """
 FLAGS = """bool_or(event_type = 'view') AS viewed, bool_or(event_type = 'cart') AS carted,
            bool_or(event_type = 'purchase') AS purchased"""
 
-EXPORTS = {
+# (SQL files to set up, {CSV name: query})
+EXPORTS = [
     # Page 1: funnel
-    "02_funnel.sql": {
+    (["02_funnel.sql"], {
         # 8-13 and 18-30 Nov
         "funnel_steps": f"""
             WITH steps AS (
@@ -58,9 +59,16 @@ EXPORTS = {
                    CASE WHEN in_cart_funnel THEN
                        round(count(*) FILTER (viewed AND carted AND purchased) / view_sessions, 6) END AS full_funnel_rate
             FROM sessions GROUP BY day ORDER BY day""",
-    },
+        # Page 2. Cumulative: share of abandoned-cart sessions whose user has bought within each number of hours
+        "cart_return_timing": """
+            SELECT hours_after, count(*) AS abandoned_sessions,
+                   count(*) FILTER (wait <= hours_after * INTERVAL 1 HOUR) AS bought_sessions,
+                   round(bought_sessions / abandoned_sessions, 6) AS bought_rate,
+                   round(bought_sessions / count(wait), 6) AS of_7_day_buyers_rate
+            FROM cart_returns, range(0, 169) AS t(hours_after) GROUP BY hours_after ORDER BY hours_after""",
+    }),
     # Groups overlap: a session counts once in each category or price band it viewed
-    "03_funnel_splits.sql": {
+    (["03_funnel_splits.sql"], {
         "funnel_by_category": f"""
             SELECT category, {FUNNEL_COLUMNS}
             FROM (SELECT user_session, category, {FLAGS} FROM grouped GROUP BY ALL)
@@ -70,16 +78,21 @@ EXPORTS = {
             FROM (SELECT user_session, category, price_band AS band, {FLAGS}
                   FROM grouped WHERE price_band IS NOT NULL GROUP BY ALL)
             GROUP BY category, band ORDER BY category, price_band_order""",
-    },
+        # Product types with enough sessions for a steady rate. Those with no category code are left out.
+        "funnel_by_product_type": f"""
+            SELECT category, replace(split_part(category_code, '.', -1), '_', ' ') AS product_type,
+                   category_code, {FUNNEL_COLUMNS}
+            FROM (SELECT user_session, category, category_code, {FLAGS}
+                  FROM grouped WHERE category_code IS NOT NULL GROUP BY ALL)
+            GROUP BY category, category_code HAVING view_sessions >= 10000 ORDER BY view_sessions DESC""",
+    }),
     # Page 2: retention and segments
-    "04_retention.sql": {
+    (["04_retention.sql", "05_repeat_segments.sql"], {
         "retention_cohorts": """
             SELECT DATE '2019-10-01' + (7 * cohort)::INT AS first_seen_week, week AS weeks_later,
                    cohort_users, users AS returning_users, round(users / cohort_users, 6) AS retention_rate,
                    includes_spike
             FROM retention WHERE week > 0 ORDER BY first_seen_week, weeks_later""",
-    },
-    "05_repeat_segments.sql": {
         "segments": """
             SELECT CASE WHEN is_repeat THEN 'Repeat' ELSE 'One-time' END || ', ' ||
                    CASE WHEN is_high_spend THEN 'high spend' ELSE 'low spend' END AS segment,
@@ -93,15 +106,24 @@ EXPORTS = {
                    count(*) AS buyers, count(*) FILTER (is_repeat) AS repeat_buyers,
                    round(repeat_buyers / count(*), 6) AS repeat_rate
             FROM buyers GROUP BY first_spend_fifth ORDER BY first_spend_fifth""",
-    },
-}
+        # next_week_return_rate: users first seen 15-28 Oct, whose week 1 ends before the sale spike
+        "retention_tiles": """
+            SELECT (SELECT round(sum(users) / sum(cohort_users), 6) FROM retention
+                    WHERE cohort IN (2, 3) AND week = 1) AS next_week_return_rate,
+                   round(avg(is_repeat::INT), 6) AS repeat_purchase_rate,
+                   median(days_to_second)::INT AS median_days_to_second_purchase,
+                   round(sum(spend) FILTER (is_repeat) / sum(spend), 6) AS repeat_buyer_spend_rate
+            FROM buyers""",
+    }),
+]
 
 
 def main(folder, out):
     out.mkdir(parents=True, exist_ok=True)
-    for sql_file, queries in EXPORTS.items():
+    for sql_files, queries in EXPORTS:
         con = connect(folder)
-        for statement in duckdb.extract_statements((ROOT / "sql" / sql_file).read_text()):
+        setup = "\n".join((ROOT / "sql" / name).read_text() for name in sql_files)
+        for statement in duckdb.extract_statements(setup):
             if statement.type == duckdb.StatementType.CREATE:
                 con.execute(statement.query)
         for name, query in queries.items():

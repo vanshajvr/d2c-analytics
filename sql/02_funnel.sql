@@ -70,21 +70,32 @@ SELECT count(*) FILTER (viewed) AS users_viewed,
        round(100 * count(*) FILTER (viewed AND carted AND purchased) / count(*) FILTER (viewed), 2) AS view_to_purchase
 FROM users;
 
--- 7. Sessions of 18-22 Nov with a cart but no purchase: did the user buy within 7 days of the session ending?
-WITH abandoned AS (
-    SELECT user_session, any_value(user_id) AS user_id, max(event_time) AS ended_at
-    FROM events WHERE user_session IS NOT NULL GROUP BY user_session
-    HAVING min(event_time) >= '2019-11-18' AND min(event_time) < '2019-11-23' AND max(event_time) < '2019-11-24'
-       AND bool_or(event_type = 'cart') AND NOT bool_or(event_type = 'purchase')
-), later AS (
-    SELECT DISTINCT a.user_session, p.product_id
-    FROM abandoned a JOIN events p ON p.user_id = a.user_id AND p.event_type = 'purchase'
-     AND p.event_time > a.ended_at AND p.event_time <= a.ended_at + INTERVAL 7 DAY
-), same_product AS (
-    SELECT DISTINCT l.user_session FROM later l JOIN events c
+-- Sessions of 18-22 Nov with a cart but no purchase, and how long until the user next bought anything (up to 7 days)
+CREATE TEMP TABLE abandoned AS
+SELECT user_session, any_value(user_id) AS user_id, max(event_time) AS ended_at
+FROM events WHERE user_session IS NOT NULL GROUP BY user_session
+HAVING min(event_time) >= '2019-11-18' AND min(event_time) < '2019-11-23' AND max(event_time) < '2019-11-24'
+   AND bool_or(event_type = 'cart') AND NOT bool_or(event_type = 'purchase');
+
+CREATE TEMP TABLE later_purchases AS
+SELECT a.user_session, p.product_id, min(p.event_time - a.ended_at) AS wait
+FROM abandoned a JOIN events p ON p.user_id = a.user_id AND p.event_type = 'purchase'
+ AND p.event_time > a.ended_at AND p.event_time <= a.ended_at + INTERVAL 7 DAY
+GROUP BY ALL;
+
+CREATE TEMP TABLE cart_returns AS
+SELECT user_session, min(wait) AS wait FROM abandoned LEFT JOIN later_purchases USING (user_session) GROUP BY user_session;
+
+-- 7. Did the user buy within 7 days of the session ending?
+WITH same_product AS (
+    SELECT DISTINCT l.user_session FROM later_purchases l JOIN events c
       ON c.user_session = l.user_session AND c.product_id = l.product_id AND c.event_type = 'cart'
 )
-SELECT count(*) AS abandoned_sessions,
-       round(100 * (SELECT count(DISTINCT user_session) FROM later) / count(*), 2) AS pct_bought_anything,
+SELECT count(*) AS abandoned_sessions, round(100 * count(wait) / count(*), 2) AS pct_bought_anything,
        round(100 * (SELECT count(*) FROM same_product) / count(*), 2) AS pct_bought_carted_product
-FROM abandoned;
+FROM cart_returns;
+
+-- 8. How soon? Shows how many would have bought before a reminder could be sent.
+SELECT h AS hours_after, round(100 * count(*) FILTER (wait <= h * INTERVAL 1 HOUR) / count(*), 1) AS pct_bought,
+       round(100 * count(*) FILTER (wait <= h * INTERVAL 1 HOUR) / count(wait), 1) AS pct_of_7_day_buyers
+FROM cart_returns, unnest([1, 6, 24, 48, 72, 120, 168]) AS t(h) GROUP BY h ORDER BY h;

@@ -7,7 +7,7 @@ WITH reliable AS (
     HAVING min(event_time)::DATE BETWEEN '2019-11-08' AND '2019-11-13'
         OR min(event_time)::DATE BETWEEN '2019-11-18' AND '2019-11-30'
 )
-SELECT user_session, event_type, coalesce(split_part(category_code, '.', 1), 'Unknown') AS category,
+SELECT user_session, event_type, category_code, coalesce(split_part(category_code, '.', 1), 'Unknown') AS category,
        CASE WHEN price <= 0 THEN NULL WHEN price < 50 THEN '1: under 50' WHEN price < 150 THEN '2: 50-150'
             WHEN price < 350 THEN '3: 150-350' ELSE '4: 350 and over' END AS price_band
 FROM events SEMI JOIN reliable USING (user_session);
@@ -17,7 +17,7 @@ SELECT category FROM funnel_events WHERE event_type = 'view' AND category <> 'Un
 GROUP BY category ORDER BY count(DISTINCT user_session) DESC LIMIT 8;
 
 CREATE TEMP TABLE grouped AS
-SELECT user_session, price_band, event_type,
+SELECT user_session, price_band, event_type, category_code,
        CASE WHEN category = 'Unknown' OR category IN (FROM top_categories) THEN category ELSE 'Other' END AS category
 FROM funnel_events;
 
@@ -59,3 +59,15 @@ SELECT category,
        round(100 * count(*) FILTER (viewed AND carted AND purchased AND price_band[1] = '3') / count(*) FILTER (viewed AND price_band[1] = '3'), 2) AS from_150_to_350,
        round(100 * count(*) FILTER (viewed AND carted AND purchased AND price_band[1] = '4') / count(*) FILTER (viewed AND price_band[1] = '4'), 2) AS over_350
 FROM s GROUP BY category ORDER BY count(*) FILTER (viewed) DESC;
+
+-- 4. Product types with at least 10,000 view sessions: which get traffic but convert poorly?
+WITH s AS (
+    SELECT user_session, category_code, bool_or(event_type = 'view') AS viewed,
+           bool_or(event_type = 'cart') AS carted, bool_or(event_type = 'purchase') AS purchased
+    FROM grouped WHERE category_code IS NOT NULL GROUP BY ALL
+)
+SELECT category_code, count(*) FILTER (viewed) AS view_sessions,
+       count(*) FILTER (viewed AND carted AND purchased) AS purchase_sessions,
+       round(100 * count(*) FILTER (viewed AND carted) / count(*) FILTER (viewed), 2) AS view_to_cart,
+       round(100 * count(*) FILTER (viewed AND carted AND purchased) / count(*) FILTER (viewed), 2) AS view_to_purchase
+FROM s GROUP BY category_code HAVING count(*) FILTER (viewed) >= 10000 ORDER BY view_sessions DESC;
