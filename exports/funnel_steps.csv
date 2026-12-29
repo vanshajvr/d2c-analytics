@@ -1,4 +1,4 @@
 step_order,step,sessions,of_views_rate,of_previous_step_rate
 1,View,7949841,1.0,1.0
-2,Cart,846225,0.1064,0.1064
-3,Purchase,396284,0.0498,0.4683
+2,Cart,846225,0.106446,0.106446
+3,Purchase,396284,0.049848,0.468296

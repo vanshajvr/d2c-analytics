@@ -21,9 +21,9 @@ FUNNEL_COLUMNS = """
     count(*) FILTER (viewed) AS view_sessions,
     count(*) FILTER (viewed AND carted) AS cart_sessions,
     count(*) FILTER (viewed AND carted AND purchased) AS purchase_sessions,
-    round(cart_sessions / view_sessions, 4) AS view_to_cart_rate,
-    round(purchase_sessions / cart_sessions, 4) AS cart_to_purchase_rate,
-    round(purchase_sessions / view_sessions, 4) AS view_to_purchase_rate"""
+    round(cart_sessions / view_sessions, 6) AS view_to_cart_rate,
+    round(purchase_sessions / cart_sessions, 6) AS cart_to_purchase_rate,
+    round(purchase_sessions / view_sessions, 6) AS view_to_purchase_rate"""
 
 FLAGS = """bool_or(event_type = 'view') AS viewed, bool_or(event_type = 'cart') AS carted,
            bool_or(event_type = 'purchase') AS purchased"""
@@ -36,8 +36,8 @@ EXPORTS = {
             WITH steps AS (
                 SELECT {FUNNEL_COLUMNS} FROM (SELECT *, started_at::DATE AS day FROM sessions) WHERE {RELIABLE}
             )
-            SELECT step_order, step, sessions, round(sessions / view_sessions, 4) AS of_views_rate,
-                   round(sessions / previous, 4) AS of_previous_step_rate
+            SELECT step_order, step, sessions, round(sessions / view_sessions, 6) AS of_views_rate,
+                   round(sessions / previous, 6) AS of_previous_step_rate
             FROM steps, LATERAL (VALUES (1, 'View', view_sessions, view_sessions),
                                         (2, 'Cart', cart_sessions, view_sessions),
                                         (3, 'Purchase', purchase_sessions, cart_sessions))
@@ -53,10 +53,10 @@ EXPORTS = {
                    count(*) FILTER (viewed) AS view_sessions,
                    count(*) FILTER (viewed AND carted) AS cart_sessions,
                    count(*) FILTER (viewed AND purchased) AS purchase_sessions,
-                   round(cart_sessions / view_sessions, 4) AS view_to_cart_rate,
-                   round(purchase_sessions / view_sessions, 4) AS view_to_purchase_rate,
+                   round(cart_sessions / view_sessions, 6) AS view_to_cart_rate,
+                   round(purchase_sessions / view_sessions, 6) AS view_to_purchase_rate,
                    CASE WHEN in_cart_funnel THEN
-                       round(count(*) FILTER (viewed AND carted AND purchased) / view_sessions, 4) END AS full_funnel_rate
+                       round(count(*) FILTER (viewed AND carted AND purchased) / view_sessions, 6) END AS full_funnel_rate
             FROM sessions GROUP BY day ORDER BY day""",
     },
     # Groups overlap: a session counts once in each category or price band it viewed
@@ -75,7 +75,7 @@ EXPORTS = {
     "04_retention.sql": {
         "retention_cohorts": """
             SELECT DATE '2019-10-01' + (7 * cohort)::INT AS first_seen_week, week AS weeks_later,
-                   cohort_users, users AS returning_users, round(users / cohort_users, 4) AS retention_rate,
+                   cohort_users, users AS returning_users, round(users / cohort_users, 6) AS retention_rate,
                    includes_spike
             FROM retention WHERE week > 0 ORDER BY first_seen_week, weeks_later""",
     },
@@ -83,15 +83,15 @@ EXPORTS = {
         "segments": """
             SELECT CASE WHEN is_repeat THEN 'Repeat' ELSE 'One-time' END || ', ' ||
                    CASE WHEN is_high_spend THEN 'high spend' ELSE 'low spend' END AS segment,
-                   count(*) AS buyers, round(count(*) / sum(count(*)) OVER (), 4) AS share_of_buyers_rate,
+                   count(*) AS buyers, round(count(*) / sum(count(*)) OVER (), 6) AS share_of_buyers_rate,
                    round(sum(spend), 0)::BIGINT AS spend,
-                   round(sum(spend) / sum(sum(spend)) OVER (), 4) AS share_of_spend_rate,
+                   round(sum(spend) / sum(sum(spend)) OVER (), 6) AS share_of_spend_rate,
                    round(median(spend), 0)::INT AS median_spend
             FROM buyers GROUP BY is_repeat, is_high_spend ORDER BY is_repeat, is_high_spend""",
         "repeat_by_first_day_spend": """
             SELECT first_spend_fifth, round(min(first_day_spend), 0)::INT AS spend_from,
                    count(*) AS buyers, count(*) FILTER (is_repeat) AS repeat_buyers,
-                   round(repeat_buyers / count(*), 4) AS repeat_rate
+                   round(repeat_buyers / count(*), 6) AS repeat_rate
             FROM buyers GROUP BY first_spend_fifth ORDER BY first_spend_fifth""",
     },
 }
