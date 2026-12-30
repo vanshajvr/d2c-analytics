@@ -5,7 +5,9 @@ Two questions, two public datasets:
 1. **Shoppers:** where do they drop out, and which ones come back? 110 million events from a large multi-category online store, October and November 2019.
 2. **Stockouts:** how much demand do empty shelves hide, and what does that do to a forecast? 90 days of hourly sales for 6,427 store-product pairs at a fresh grocery retailer, March to June 2024.
 
-**Tools:** SQL (DuckDB), Python (scikit-learn, LightGBM), Tableau.
+**Short on time?** Read the [one-page summary](SUMMARY.md).
+
+**Tools:** SQL (DuckDB), Python (scikit-learn, LightGBM), dbt, Tableau.
 
 **Live dashboard on Tableau Public:** [Overview](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Overview) · [Funnel](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Funnel) · [Retention](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Retention) · [Demand](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Demand)
 
@@ -195,6 +197,7 @@ Leave out `--full` to run a query on a 10% sample of users, which keeps each use
 | `scripts/` | Conversion, query runner, exports and forecast |
 | `exports/` | Summary CSVs behind the dashboard |
 | `images/` | Screenshots of the dashboard |
+| `tracker/` | dbt models for daily price and stock changes at 12 clothing stores. In progress: the snapshots are private and findings will follow |
 
 ## Data sources
 
