@@ -1,6 +1,12 @@
 # Raw and working data: too large for git
 data/
 
+# dbt output
+tracker/target/
+tracker/logs/
+tracker/dbt_packages/
+tracker/.user.yml
+
 .venv/
 .ipynb_checkpoints/
 __pycache__/

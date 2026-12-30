@@ -1,0 +1,16 @@
+# Daily price and stock changes at 12 clothing stores.
+# Run from this folder: ../.venv/bin/dbt build
+# The daily snapshots are in a separate private repo, so only the code is here.
+name: tracker
+version: "1.0"
+profile: tracker
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  snapshots: ../../d2c-tracker/data/*/*.csv.gz
+
+models:
+  tracker:
+    +materialized: table
