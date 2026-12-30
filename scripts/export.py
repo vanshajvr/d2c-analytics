@@ -156,6 +156,18 @@ EXPORTS = [
 ]
 
 
+# Overview page: three grids of 100 dots, filled from the top left, with one lit dot per 1%
+OVERVIEW = """
+    WITH shares AS (
+        SELECT 1 AS panel_order, 'Visits' AS panel, of_views_rate AS share FROM '{out}/funnel_steps.csv' WHERE step = 'Purchase'
+        UNION ALL SELECT 2, 'Buyers', share_of_buyers_rate FROM '{out}/segments.csv' WHERE segment = 'Repeat, high spend'
+        UNION ALL SELECT 3, 'Demand', lost_demand_rate FROM '{out}/lost_sales_tiles.csv')
+    SELECT panel_order, panel, dot, (dot - 1) // 10 + 1 AS dot_row, (dot - 1) % 10 + 1 AS dot_column,
+           CASE WHEN dot <= round(share * 100) THEN 'Yes' ELSE 'No' END AS lit
+    FROM shares, range(1, 101) AS dots(dot)
+    ORDER BY panel_order, dot"""
+
+
 def main(folder, out):
     out.mkdir(parents=True, exist_ok=True)
     for sql_files, queries in EXPORTS:
@@ -169,6 +181,9 @@ def main(folder, out):
             rows.write_csv(str(out / f"{name}.csv"), header=True)
             print(f"{name}.csv: {len(rows)} rows")
         con.close()
+    dots = duckdb.sql(OVERVIEW.format(out=out))
+    dots.write_csv(str(out / "overview_dots.csv"), header=True)
+    print(f"overview_dots.csv: {len(dots)} rows")
 
 
 if __name__ == "__main__":

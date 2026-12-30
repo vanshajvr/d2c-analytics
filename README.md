@@ -1,4 +1,4 @@
-# Where online stores lose sales: shoppers, stockouts and forecasts
+# Where online sales are won and lost: shoppers, stockouts and forecasts
 
 Two questions, two public datasets:
 
@@ -7,7 +7,9 @@ Two questions, two public datasets:
 
 **Tools:** SQL (DuckDB), Python (scikit-learn, LightGBM), Tableau.
 
-**Live dashboard on Tableau Public:** [Funnel](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Funnel) · [Retention](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Retention) · [Demand](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Demand)
+**Live dashboard on Tableau Public:** [Overview](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Overview) · [Funnel](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Funnel) · [Retention](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Retention) · [Demand](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Demand)
+
+[![Overview page of the dashboard: 5 in 100 visits end in a purchase, 16 in 100 buyers bring in 67% of spend, 17 in 100 units of demand are lost](images/overview.png)](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Overview)
 
 ## Findings
 
