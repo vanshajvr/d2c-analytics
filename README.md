@@ -20,7 +20,7 @@ Two questions, two public datasets:
 | 1 | 89% of sessions with a product view never add anything to the cart | Product page changes in busy categories that convert poorly |
 | 2 | Electronics converts about four times as well as furniture; price alone explains little | Conversion targets set by category |
 | 3 | 23% of abandoned-cart sessions are followed by a purchase within 7 days | Cart reminders after 24 hours, against a control group |
-| 4 | 16% of buyers bring in 67% of spend | A second-purchase offer in the first week |
+| 4 | High-spending repeat buyers are 16% of buyers and bring in 67% of spend | A second-purchase offer in the first week |
 | 5 | About 17% of demand is lost to stockouts, nearly half of it from 4pm | Restock before the evening, starting with products that often run out |
 | 6 | Forecasts trained on recorded sales come out 20–22% too low; correcting for stockouts cuts that to 7–8% | Correct sales for stockouts before forecasting |
 | 7 | Sales are higher on discount days, but nearly all deep discounts were also promoted | A store test that separates the two |
@@ -68,7 +68,18 @@ Most of those who buy do it quickly:
 
 [![Retention page of the dashboard](images/retention.png)](https://public.tableau.com/app/profile/vanshaj.verma/viz/ecommerce_dashboard_17985390886750/Retention)
 
-Of 175,845 buyers, 38% bought again on a different day within 30 days. Half of them did so within 6 days. Buyers whose first day of spending was in the top fifth came back more often (49%) than those in the bottom fifth (34%).
+I followed 175,845 buyers for 30 days after their first recorded purchase, and split them by whether they bought again on a different day and whether they were in the top 20% by spend:
+
+| Buyer group | Buyers | Share of buyers | Share of spend |
+|---|---|---|---|
+| **Bought again, high spend** | **27,596** | **16%** | **67%** |
+| Bought again, lower spend | 39,530 | 22% | 11% |
+| Bought once, high spend | 7,573 | 4% | 8% |
+| Bought once, lower spend | 101,146 | 58% | 15% |
+
+The first group is 27,596 of 175,845 buyers (16%) and 104.0 million of 155.7 million price units (67%). A large share is partly built in, because high spend is part of how the group is defined. The query is [`sql/05_repeat_segments.sql`](sql/05_repeat_segments.sql).
+
+Of all these buyers, 38% bought again on a different day within 30 days. Half of them did so within 6 days. Buyers whose first day of spending was in the top fifth came back more often (49%) than those in the bottom fifth (34%).
 
 **Test:** a second-purchase offer in the first week, starting with high first-day spenders, again with a control group.
 
@@ -138,6 +149,16 @@ Assign stores at random to four groups, balanced by size and usual sales:
 - **Watch** stockouts, which would hide part of the effect, and sales of similar products, which a discount may simply take from.
 - **Decide** by comparing the groups: discount only against control gives the effect of price, promotion only against control gives the effect of promotion, and the last group shows whether they work better together.
 
+## In progress: clothing store tracker
+
+How fast do clothing brands sell out and restock? Since 28 December 2026, a daily GitHub Actions job has collected public prices and stock from 12 clothing stores. The job and its snapshots are in a private repo. The dbt models that process them are here, in [`tracker/`](tracker/):
+
+- **Models:** clean the snapshots, compare each store with its last successful one, and summarise the changes by brand.
+- **Counting rule:** a sell-out counts only if the size is still out of stock in the next snapshot.
+- **Tests:** six data checks, including one row per size per day and a warning when a store is missing, and two unit tests of the counting rules.
+
+There are no findings yet, because it needs more days of data.
+
 ## Definitions
 
 - **Funnel:** counted by session, and each step needs the ones before it. User-based rates rise with the length of the period, so they are not the headline.
@@ -197,7 +218,7 @@ Leave out `--full` to run a query on a 10% sample of users, which keeps each use
 | `scripts/` | Conversion, query runner, exports and forecast |
 | `exports/` | Summary CSVs behind the dashboard |
 | `images/` | Screenshots of the dashboard |
-| `tracker/` | dbt models for daily price and stock changes at 12 clothing stores. In progress: the snapshots are private and findings will follow |
+| `tracker/` | dbt models and tests for the clothing store tracker (in progress) |
 
 ## Data sources
 

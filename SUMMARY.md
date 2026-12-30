@@ -10,14 +10,14 @@ I analysed 110 million shopping events from a large online store, and 90 days of
 |---|---|
 | **Only 5% of visits end in a purchase.** 89% never reach the cart. | Test product page changes in busy categories that convert poorly, such as computers and furniture |
 | **23% of abandoned carts are followed by a purchase within 7 days**, most of them within 24 hours. | Wait 24 hours before sending a reminder, and measure it against a control group |
-| **16% of buyers bring in 67% of spend.** Half of repeat buyers return within 6 days. | Test a second-purchase offer in the first week |
+| **High-spending repeat buyers are 16% of buyers and bring in 67% of spend.** Half of repeat buyers return within 6 days. | Test a second-purchase offer in the first week |
 | **About 17% of grocery demand is lost to empty shelves**, nearly half of it from 4pm. | Restock before the evening, starting with products that often run out |
 | **Forecasts that ignore stockouts are 20–22% too low.** Correcting for them cuts that to 7–8%. | Correct sales for stockouts before forecasting |
 
 ## Why the numbers can be trusted
 
 - **Cart tracking seems to have changed on 8 November**, which would have looked like a surge in cart use. I left out the affected dates.
-- **I tested the lost-sales method** by hiding hours of real sales and estimating them. The total came out within 1%.
+- **I tested the lost-sales method** by hiding sales on days with no stockout and estimating them. Total lost sales came out within 1% of the real figure.
 - **I scored the forecasts once**, on a final week the models had never seen.
 
 ## Main limits
