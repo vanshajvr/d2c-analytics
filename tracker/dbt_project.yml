@@ -1,4 +1,4 @@
-# Daily price and stock changes at 12 clothing stores.
+# Daily price and stock changes at 11 clothing stores.
 # Run from this folder: ../.venv/bin/dbt build
 # The daily snapshots are in a separate private repo, so only the code is here.
 name: tracker
@@ -10,6 +10,9 @@ flags:
 
 vars:
   snapshots: ../../d2c-tracker/data/*/*.csv.gz
+  # Stores no longer collected, with the first day without data.
+  dropped_stores:
+    www.dennislingo.com: "2026-12-30"
 
 models:
   tracker:

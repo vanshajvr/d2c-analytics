@@ -151,7 +151,7 @@ Assign stores at random to four groups, balanced by size and usual sales:
 
 ## In progress: clothing store tracker
 
-How fast do clothing brands sell out and restock? Since 28 December 2026, a daily GitHub Actions job has collected public prices and stock from 12 clothing stores. The job and its snapshots are in a private repo. The dbt models that process them are here, in [`tracker/`](tracker/):
+How fast do clothing brands sell out and restock? Since 28 December 2026, a daily GitHub Actions job has collected public prices and stock from 11 clothing stores. The job and its snapshots are in a private repo. The dbt models that process them are here, in [`tracker/`](tracker/):
 
 - **Models:** clean the snapshots, compare each store with its last successful one, and summarise the changes by brand.
 - **Counting rule:** a sell-out counts only if the size is still out of stock in the next snapshot.
